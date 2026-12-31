@@ -109,4 +109,11 @@ class QuickInputTest {
             widgetTasks(tasks, today).map { it.id },
         )
     }
+
+    @Test fun sameProjectNameIgnoresWidthKanaAndCase() {
+        val projects = listOf(Project("a", "かいもの", 1), Project("b", "Work", 2))
+        assertEquals("a", projects.sameName("カイモノ")?.id)
+        assertEquals("b", projects.sameName("ｗｏｒｋ")?.id)
+        assertEquals(null, projects.sameName("旅行"))
+    }
 }

@@ -22,6 +22,7 @@ import com.meowtask.app.data.TaskActions
 import com.meowtask.app.data.Temperature
 import com.meowtask.app.data.ViewMode
 import com.meowtask.app.data.cleanProjectName
+import com.meowtask.app.data.sameName
 import com.meowtask.app.data.cleanTemperatureName
 import com.meowtask.app.data.decodeBackup
 import com.meowtask.app.data.encodeBackup
@@ -261,6 +262,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** 「#」で名前を打って作る。一覧の選んでいるプロジェクトは変えない */
     fun createProject(name: String) = write {
         locked { it.upsertProject(Project(UUID.randomUUID().toString(), name, it.nextProjectOrder())) }
+    }
+
+    /** 詳細画面で打った名前のプロジェクトの id。同じ名前がなければ作る。空なら null。一覧の選んでいるプロジェクトは変えない */
+    fun projectFor(name: String): String? {
+        val clean = cleanProjectName(name)
+        if (clean.isEmpty()) return null
+        projects.value.orEmpty().sameName(clean)?.let { return it.id }
+        val id = UUID.randomUUID().toString()
+        write { locked { it.upsertProject(Project(id, clean, it.nextProjectOrder())) } }
+        return id
     }
 
     /** 共有を受け取ったら、一覧に戻して追加の欄で確かめてもらう（詳細画面は自分で閉じる） */

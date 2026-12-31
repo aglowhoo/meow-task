@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -30,6 +31,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -60,6 +63,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
@@ -243,9 +247,12 @@ private fun DetailScreen(vm: MainViewModel, opened: Task) {
                 Field(draft.title, "タイトル", fontSize = 18) { change(draft.copy(title = it.replace("\n", ""))) }
             }
 
-            if (projects.isNotEmpty()) {
-                ProjectPicker(projects, draft.projectId) { change(draft.copy(projectId = it)) }
-            }
+            ProjectPicker(
+                projects,
+                draft.projectId,
+                onPick = { change(draft.copy(projectId = it)) },
+                onCreate = { name -> vm.projectFor(name)?.let { change(draft.copy(projectId = it)) } },
+            )
 
             Card("温度感") {
                 Chips {
@@ -354,9 +361,9 @@ private fun DetailScreen(vm: MainViewModel, opened: Task) {
     }
 }
 
-/** プロジェクトの付け替え。数が増えても高さが変わらないように、1 行にして押して選ぶ */
+/** プロジェクトの付け替え。数が増えても高さが変わらないように、1 行にして押して選ぶ。いちばん下の欄で、新しく作れる */
 @Composable
-private fun ProjectPicker(projects: List<Project>, id: String?, onPick: (String?) -> Unit) {
+private fun ProjectPicker(projects: List<Project>, id: String?, onPick: (String?) -> Unit, onCreate: (String) -> Unit) {
     val c = LocalMeowColors.current
     val focus = LocalFocusManager.current
     var open by remember { mutableStateOf(false) }
@@ -379,6 +386,24 @@ private fun ProjectPicker(projects: List<Project>, id: String?, onPick: (String?
                 projects.forEach { p ->
                     DropdownMenuItem(text = { Text(p.name) }, onClick = { open = false; onPick(p.id) })
                 }
+                // 閉じると、打ちかけの文字は消える
+                var name by remember { mutableStateOf("") }
+                BasicTextField(
+                    value = name,
+                    onValueChange = { name = it.replace("\n", "") },
+                    singleLine = true,
+                    textStyle = TextStyle(color = c.text, fontSize = 14.sp, fontFamily = GenInterface),
+                    cursorBrush = SolidColor(c.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { open = false; onCreate(name) }),
+                    modifier = Modifier.width(220.dp).padding(horizontal = 12.dp),
+                    decorationBox = { field ->
+                        Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                            if (name.isEmpty()) Text("＋ 新しいプロジェクト", color = c.textSub, fontSize = 14.sp)
+                            field()
+                        }
+                    },
+                )
             }
         }
     }

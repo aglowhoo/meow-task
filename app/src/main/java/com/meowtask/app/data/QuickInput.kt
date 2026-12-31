@@ -33,6 +33,9 @@ private fun isTagStart(text: String, at: Int): Boolean {
 /** 大文字小文字、全角半角、ひらがなとカタカナは区別しない */
 private fun fold(name: String) = foldKana(Normalizer.normalize(name, Normalizer.Form.NFKC)).lowercase()
 
+/** 同じ名前のプロジェクト。全角と半角、ひらがなとカタカナ、英字の大小は区別しない（「#」と同じ） */
+fun List<Project>.sameName(name: String): Project? = fold(name).let { key -> firstOrNull { fold(it.name) == key } }
+
 fun readTag(text: String, projects: List<Project>): TagRead {
     val starts = text.indices.filter { isTagStart(text, it) }
     val names = projects.associateBy { fold(it.name) }
