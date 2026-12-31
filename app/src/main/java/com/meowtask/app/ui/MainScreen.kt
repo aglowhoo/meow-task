@@ -426,7 +426,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> U
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Row(
-        Modifier.fillMaxWidth().height(56.dp).padding(start = 4.dp, end = 12.dp),
+        Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onClose) {
@@ -446,6 +446,13 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> U
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
+        }
+        if (query.isNotEmpty()) {
+            IconButton(onClick = { onQuery("") }) {
+                Icon(MeowIcons.Close, contentDescription = "検索語を消す", tint = c.textSub)
+            }
+        } else {
+            Spacer(Modifier.width(8.dp))
         }
     }
 }

@@ -16,31 +16,40 @@ import androidx.compose.ui.unit.sp
 import com.meowtask.app.data.Status
 import com.meowtask.app.data.Temperature
 
-/** アイコンライブラリを入れずに済むよう、使う分だけ自前で持つ（Material アイコンの形） */
+/**
+ * アイコンライブラリを入れずに済むよう、使う分だけ自前で持つ。
+ * 検索・戻る・＋・×・右の矢印・削除・設定は Meow シリーズ共通の線の形（太さ 2）、ほかは Material アイコンの形
+ */
 object MeowIcons {
     private fun icon(name: String, path: String) = ImageVector.Builder(
         name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f,
     ).addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black)).build()
 
+    /** 24×24 の線のアイコン。端と角は丸 */
+    private fun line(name: String, vararg paths: String): ImageVector {
+        val builder = ImageVector.Builder(
+            name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f,
+        )
+        for (path in paths) {
+            builder.addPath(
+                pathData = addPathNodes(path), stroke = SolidColor(Color.Black), strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+            )
+        }
+        return builder.build()
+    }
+
+    private fun circle(cx: Float, cy: Float, r: Float) =
+        "M${cx - r} ${cy}a$r $r 0 1 0 ${r * 2} 0a$r $r 0 1 0 ${-r * 2} 0"
+
     val Menu = icon("menu", "M3,6h18v2H3zM3,11h18v2H3zM3,16h18v2H3z")
-    val Add = icon("add", "M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z")
-    val Search = icon(
-        "search",
-        "M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16" +
-            "c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5" +
-            "S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14z",
-    )
-    val Close = icon(
-        "close",
-        "M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z",
-    )
+    val Add = line("add", "M12 5v14M5 12h14")
+    val Search = line("search", circle(11f, 11f, 6.5f), "M16 16l4 4")
+    val Close = line("close", "M6 6l12 12M18 6L6 18")
     val Check = icon("check", "M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z")
-    val Chevron = icon("chevron", "M10,6L8.59,7.41 13.17,12l-4.58,4.59L10,18l6,-6z")
-    val Back = icon("back", "M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z")
-    val Delete = icon(
-        "delete",
-        "M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM19,4h-3.5l-1,-1h-5l-1,1H5v2h14V4z",
-    )
+    val Chevron = line("chevron", "M9 5l7 7-7 7")
+    val Back = line("back", "M15 5l-7 7 7 7")
+    val Delete = line("delete", "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13")
 
     val More = icon(
         "more",
@@ -65,20 +74,7 @@ object MeowIcons {
             "C16.1,2.67 14.13,2 12,2C6.48,2 2,6.48 2,12c0,5.52 4.48,10 10,10s10,-4.48 10,-10c0,-1.19 -0.22,-2.33 -0.6,-3.39" +
             "L19.79,10.22z",
     )
-    val Settings = icon(
-        "settings",
-        "M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58" +
-            "c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96" +
-            "c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84" +
-            "c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33" +
-            "c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58" +
-            "C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32" +
-            "c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54" +
-            "c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54" +
-            "c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32" +
-            "c0.12,-0.22 0.07,-0.47 -0.12,-0.61L19.14,12.94zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6" +
-            "s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z",
-    )
+    val Settings = line("settings", "M4 8h9M17 8h3M4 16h3M11 16h9", circle(15f, 8f, 2.2f), circle(9f, 16f, 2.2f))
 
     // チェックリストのツールバー
     val CheckBox = icon(
@@ -141,6 +137,14 @@ object MeowIcons {
             strokeLineWidth = 2f,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round,
+        )
+        .addPath(
+            // ヒゲは白の半透明（アイコンと同じ）
+            pathData = addPathNodes("M33,59.5L40,60.5M33.5,64.5L40,63.5M75,59.5L68,60.5M74.5,64.5L68,63.5"),
+            stroke = SolidColor(Color.White),
+            strokeAlpha = 0.55f,
+            strokeLineWidth = 1.4f,
+            strokeLineCap = StrokeCap.Round,
         )
         .clearGroup()
         .build()

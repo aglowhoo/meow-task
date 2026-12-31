@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +33,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,11 +48,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -83,15 +86,15 @@ fun SettingsScreen(vm: MainViewModel, onExport: () -> Unit, onImport: () -> Unit
         ScreenHeader("アプリ設定") { vm.showSettings = false }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
             Section("表示") {
-                PickRow("テーマ", ThemeMode.entries.map { it.label }, vm.theme.ordinal) { vm.changeTheme(ThemeMode.entries[it]) }
+                ChoiceRow("テーマ", ThemeMode.entries.map { it.label }, vm.theme.ordinal) { vm.changeTheme(ThemeMode.entries[it]) }
                 Divider()
-                PickRow("配色", Palette.entries.map { it.label }, vm.palette.ordinal) { vm.changePalette(Palette.entries[it]) }
+                ChoiceRow("配色", Palette.entries.map { it.label }, vm.palette.ordinal) { vm.changePalette(Palette.entries[it]) }
                 Divider()
-                PickRow("開いたときの表示", listOf("すべて", "前回のプロジェクト"), if (vm.startWithLastProject) 1 else 0) {
+                ChoiceRow("開いたときの表示", listOf("すべて", "前回のプロジェクト"), if (vm.startWithLastProject) 1 else 0) {
                     vm.changeStartWithLast(it == 1)
                 }
                 Divider()
-                PickRow("一覧の通知と繰り返し", listOf("印だけ", "文字で出す"), if (vm.reminderAsText) 1 else 0) {
+                ChoiceRow("一覧の通知と繰り返し", listOf("印だけ", "文字で出す"), if (vm.reminderAsText) 1 else 0) {
                     vm.changeReminderAsText(it == 1)
                 }
             }
@@ -103,13 +106,13 @@ fun SettingsScreen(vm: MainViewModel, onExport: () -> Unit, onImport: () -> Unit
                 }
             }
             Section("通知") { MorningRows(vm) }
+            Section("そのほか") {
+                ActionRow("ライセンス", "フォントやライブラリのライセンスを表示します") { showLicenses = true }
+            }
             Section("バックアップ") {
                 ActionRow("バックアップを書き出し", "すべてのタスクを、バックアップ用のファイルにまとめて保存します", onExport)
                 Divider()
                 ActionRow("バックアップを読み込み", "保存しておいたバックアップからタスクを元に戻します（今のタスクは置き換わります）", onImport)
-            }
-            Section("そのほか") {
-                ActionRow("ライセンス", "フォントやライブラリのライセンスを表示します") { showLicenses = true }
             }
             Footer()
         }
@@ -127,11 +130,7 @@ fun SettingsScreen(vm: MainViewModel, onExport: () -> Unit, onImport: () -> Unit
 @Composable
 private fun NameRow(temperature: Temperature, name: String, onClick: () -> Unit) {
     val c = LocalMeowColors.current
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    RowBase(Modifier.clickable(onClick = onClick)) {
         PriorityMark(temperature)
         Text(name, color = c.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
         Icon(MeowIcons.Chevron, contentDescription = null, tint = c.textSub, modifier = Modifier.size(20.dp))
@@ -172,7 +171,6 @@ private fun MorningRows(vm: MainViewModel) {
     val context = LocalContext.current
     val morning = vm.morning
     var pickingTime by rememberSaveable { mutableStateOf(false) }
-    var pickingContent by rememberSaveable { mutableStateOf(false) }
     val checkPermission = rememberPermissionCheck()
     // 端末の設定で許可して戻ってきたら、知らせを消す
     var canNotify by remember { mutableStateOf(true) }
@@ -181,23 +179,17 @@ private fun MorningRows(vm: MainViewModel) {
         onPauseOrDispose {}
     }
 
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            .toggleable(value = morning.enabled, role = Role.Switch) {
-                vm.changeMorning(morning.copy(enabled = it))
-                if (it) checkPermission()
-            }
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("朝のまとめ通知", color = c.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        Switch(checked = morning.enabled, onCheckedChange = null)
+    SwitchRow("朝のまとめ通知", morning.enabled) {
+        vm.changeMorning(morning.copy(enabled = it))
+        if (it) checkPermission()
     }
     if (morning.enabled) {
         Divider()
-        ValueRow("時刻", timeLabel(morning.time)) { pickingTime = true }
+        ActionRow("時刻", timeLabel(morning.time)) { pickingTime = true }
         Divider()
-        ValueRow("入れるもの", morning.content.label) { pickingContent = true }
+        ChoiceRow("入れるもの", MorningContent.entries.map { it.label }, morning.content.ordinal) {
+            vm.changeMorning(morning.copy(content = MorningContent.entries[it]))
+        }
         if (!canNotify) {
             Divider()
             Text(
@@ -213,45 +205,6 @@ private fun MorningRows(vm: MainViewModel) {
             onDone = { vm.changeMorning(morning.copy(time = it)); pickingTime = false },
             onDismiss = { pickingTime = false },
         )
-    }
-    if (pickingContent) {
-        AlertDialog(
-            onDismissRequest = { pickingContent = false },
-            title = { Text("入れるもの") },
-            text = {
-                Column(Modifier.selectableGroup()) {
-                    MorningContent.entries.forEach { content ->
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .selectable(selected = content == morning.content, role = Role.RadioButton) {
-                                    vm.changeMorning(morning.copy(content = content))
-                                    pickingContent = false
-                                },
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            RadioButton(selected = content == morning.content, onClick = null)
-                            Text(content.label, color = c.text, fontSize = 15.sp)
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { pickingContent = false }) { Text("キャンセル") } },
-        )
-    }
-}
-
-@Composable
-private fun ValueRow(title: String, value: String, onClick: () -> Unit) {
-    val c = LocalMeowColors.current
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(title, color = c.text, fontSize = 15.sp)
-        Text(value, color = c.textSub, fontSize = 13.sp, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
-        Icon(MeowIcons.Chevron, contentDescription = null, tint = c.textSub, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -285,29 +238,90 @@ private fun Divider() {
     )
 }
 
-/** 並んだ中から 1 回押して選ぶ */
+/** 設定の 1 行。押したときの動きは modifier で渡す */
 @Composable
-private fun PickRow(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+private fun RowBase(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).then(modifier).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun TitleSummary(title: String, summary: String?, modifier: Modifier = Modifier) {
     val c = LocalMeowColors.current
-    Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Text(title, color = c.text, fontSize = 15.sp, modifier = Modifier.padding(start = 2.dp, bottom = 8.dp))
-        Segments(options, selected, onSelect)
+    Column(modifier) {
+        Text(title, color = c.text, fontSize = 15.sp)
+        if (summary != null) {
+            Spacer(Modifier.height(2.dp))
+            Text(summary, color = c.textSub, fontSize = 12.sp, lineHeight = 17.sp)
+        }
     }
 }
 
 @Composable
-private fun ActionRow(title: String, summary: String, onClick: () -> Unit) {
+private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val c = LocalMeowColors.current
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = c.text, fontSize = 15.sp)
-            Spacer(Modifier.height(2.dp))
-            Text(summary, color = c.textSub, fontSize = 12.sp, lineHeight = 17.sp)
-        }
+    RowBase(Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange)) {
+        TitleSummary(title, null, Modifier.weight(1f))
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = c.onAccent,
+                checkedTrackColor = c.accent,
+                uncheckedThumbColor = c.textSub,
+                uncheckedTrackColor = c.background,
+                uncheckedBorderColor = c.textSub,
+            ),
+        )
+    }
+}
+
+/** 今の値を名前の下に出し、押すと選ぶ画面が出る行 */
+@Composable
+private fun ChoiceRow(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val c = LocalMeowColors.current
+    var open by rememberSaveable { mutableStateOf(false) }
+    ActionRow(title, options.getOrNull(selected)) { open = true }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(title) },
+            text = {
+                Column(Modifier.selectableGroup()) {
+                    options.forEachIndexed { i, label ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .selectable(selected = i == selected, role = Role.RadioButton) { onSelect(i); open = false }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = i == selected,
+                                onClick = { onSelect(i); open = false },
+                                modifier = Modifier.clearAndSetSemantics {},
+                                colors = RadioButtonDefaults.colors(selectedColor = c.accent, unselectedColor = c.textSub),
+                            )
+                            Text(label, color = c.text, fontSize = 15.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("キャンセル") } },
+        )
+    }
+}
+
+@Composable
+private fun ActionRow(title: String, summary: String?, onClick: () -> Unit) {
+    val c = LocalMeowColors.current
+    RowBase(Modifier.clickable(onClick = onClick)) {
+        TitleSummary(title, summary, Modifier.weight(1f))
         Icon(MeowIcons.Chevron, contentDescription = null, tint = c.textSub, modifier = Modifier.size(20.dp))
     }
 }
