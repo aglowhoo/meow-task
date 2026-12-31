@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ウィジェットのタスク 1 件。地（card）の上に、温度感の色（tint）を薄く重ねる -->
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/item"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <ImageView
+        android:id="@+id/card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignTop="@+id/row"
+        android:layout_alignBottom="@+id/row"
+        android:background="@drawable/widget_card"
+        android:importantForAccessibility="no" />
+
+    <ImageView
+        android:id="@+id/tint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignTop="@+id/row"
+        android:layout_alignBottom="@+id/row"
+        android:background="@drawable/widget_card"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:id="@+id/row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="38dp"
+        android:orientation="horizontal"
+        android:paddingRight="10dp">
+
+        <!-- 丸を押すと完了。押しやすいように、周りの余白も受ける -->
+        <FrameLayout
+            android:id="@+id/check"
+            android:layout_width="39dp"
+            android:layout_height="38dp"
+            android:contentDescription="@string/widget_complete">
+
+            <ImageView
+                android:id="@+id/circle"
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/widget_ic_circle" />
+
+            <ImageView
+                android:id="@+id/circle_check"
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/widget_ic_circle_check"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginRight="5dp"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
+
+            <!-- 小さいウィジェットでは、印を題名の行に寄せて、下の段を右端まで使う -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/gen_interface_jp_light"
+                    android:singleLine="true"
+                    android:textColor="@color/widget_text"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:id="@+id/repeat_inline"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="6dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_ic_repeat"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/bell_inline"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="6dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_ic_bell"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/priority_inline"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="6dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_priority_low"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- 下の段。小さいウィジェットでは、期限もここに出す -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/due_below"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginRight="6dp"
+                    android:fontFamily="@font/gen_interface_jp_light"
+                    android:singleLine="true"
+                    android:textColor="@color/widget_text_sub"
+                    android:textSize="10sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/project_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/gen_interface_jp_light"
+                    android:singleLine="true"
+                    android:textColor="@color/widget_text_sub"
+                    android:textSize="10sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/repeat"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_ic_repeat"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/bell"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_ic_bell"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/priority"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_priority_low"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/due"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="6dp"
+            android:fontFamily="@font/gen_interface_jp_light"
+            android:textColor="@color/widget_text_sub"
+            android:textSize="11sp"
+            android:visibility="gone" />
+    </LinearLayout>
+</RelativeLayout>

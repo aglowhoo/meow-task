@@ -1,0 +1,26 @@
+{
+    "format": "meow-task-backup",
+    "formatVersion": 4,
+    "exportedAt": "2026-12-30T03:15:30.123Z",
+    "appVersion": "0.1.0",
+    "temperatureNames": {},
+    "projects": [],
+    "tasks": [
+        {
+            "id": "a1",
+            "title": "家賃を振り込む",
+            "note": "- [ ] ",
+            "temperature": "high",
+            "status": "not_started",
+            "dueDate": "2027-01-31",
+            "createdAt": "2026-12-20T01:00:00Z",
+            "updatedAt": "2026-12-23T12:34:56.789Z",
+            "sortOrder": 1,
+            "seriesId": "s1",
+            "repeatDays": 0,
+            "repeatMonthDay": 31,
+            "repeatTime": "07:00",
+            "projectId": null
+        }
+    ]
+}

@@ -1,0 +1,35 @@
+{
+    "format": "meow-task-backup",
+    "formatVersion": 3,
+    "exportedAt": "2026-12-30T03:15:30.123Z",
+    "appVersion": "0.1.0",
+    "temperatureNames": {},
+    "projects": [
+        { "id": "p1", "name": "大阪旅行", "sortOrder": 1 },
+        { "id": "p2", "name": "買い物", "sortOrder": 2 }
+    ],
+    "tasks": [
+        {
+            "id": "a1",
+            "title": "宿を予約する",
+            "note": "- [ ] 調べる",
+            "temperature": "high",
+            "status": "not_started",
+            "createdAt": "2026-12-20T01:00:00Z",
+            "updatedAt": "2026-12-23T12:34:56.789Z",
+            "sortOrder": 1,
+            "projectId": "p1"
+        },
+        {
+            "id": "a2",
+            "title": "棚を片づける",
+            "note": "",
+            "temperature": "someday",
+            "status": "on_hold",
+            "createdAt": "2026-12-20T01:00:00Z",
+            "updatedAt": "2026-12-23T12:34:56.789Z",
+            "sortOrder": 2,
+            "projectId": null
+        }
+    ]
+}

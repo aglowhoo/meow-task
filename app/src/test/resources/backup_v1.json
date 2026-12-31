@@ -1,0 +1,39 @@
+{
+    "format": "meow-task-backup",
+    "formatVersion": 1,
+    "exportedAt": "2026-12-24T03:15:30.123Z",
+    "appVersion": "0.1.0",
+    "tasks": [
+        {
+            "id": "a1",
+            "title": "年末の買い出し",
+            "note": "- [ ] 食べ物\n  - [x] 餅\n  - [ ] みかん\n駅前の店は30日まで",
+            "checkOrder": null,
+            "temperature": "if_possible",
+            "status": "in_progress",
+            "startDate": "2026-12-26",
+            "dueDate": "2026-12-30",
+            "createdAt": "2026-12-20T01:00:00Z",
+            "updatedAt": "2026-12-23T12:34:56.789Z",
+            "closedAt": null,
+            "closeKind": null,
+            "sortOrder": 12,
+            "remindAt": "2026-12-29T09:00",
+            "seriesId": "s1",
+            "repeatDays": 5,
+            "repeatTime": "08:30"
+        },
+        {
+            "id": "a2",
+            "title": "ジムの体験",
+            "note": "",
+            "temperature": "someday",
+            "status": "on_hold",
+            "createdAt": "2026-12-01T00:00:00Z",
+            "updatedAt": "2026-12-22T00:00:00Z",
+            "closedAt": "2026-12-22T00:00:00Z",
+            "closeKind": "cancelled",
+            "sortOrder": 3
+        }
+    ]
+}

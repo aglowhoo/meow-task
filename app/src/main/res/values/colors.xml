@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="window_background">#FFF6F3EF</color>
+    <!-- アイコン。生成りの地に、Meow Note と同じ猫（口だけ「v」） -->
+    <color name="icon_background">#FFF6F3EF</color>
+    <color name="icon_cat">#FFD9577A</color>
+    <color name="icon_face">#FFFFFFFF</color>
+    <!-- ヒゲは白の半透明で控えめに -->
+    <color name="icon_whisker">#8CFFFFFF</color>
+    <!-- 起動画面のアイコンの丸 -->
+    <color name="splash_icon_background">#FFFFFFFF</color>
+    <!-- 配色「壁紙に合わせる」の色（Meow Note と同じ） -->
+    <color name="dyn_light_background">@android:color/system_neutral1_50</color>
+    <color name="dyn_light_card">@android:color/system_neutral1_10</color>
+    <color name="dyn_light_text">@android:color/system_neutral1_900</color>
+    <color name="dyn_light_text_sub">@android:color/system_neutral2_400</color>
+    <color name="dyn_light_accent">@android:color/system_accent1_600</color>
+    <color name="dyn_light_on_accent">@android:color/system_accent1_0</color>
+    <color name="dyn_dark_background">@android:color/system_neutral1_900</color>
+    <color name="dyn_dark_card">@android:color/system_neutral1_800</color>
+    <color name="dyn_dark_text">@android:color/system_neutral1_100</color>
+    <color name="dyn_dark_text_sub">@android:color/system_neutral2_400</color>
+    <color name="dyn_dark_accent">@android:color/system_accent1_200</color>
+    <color name="dyn_dark_on_accent">@android:color/system_accent1_800</color>
+</resources>

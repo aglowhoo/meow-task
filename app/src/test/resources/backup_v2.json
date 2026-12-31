@@ -1,0 +1,22 @@
+{
+    "format": "meow-task-backup",
+    "formatVersion": 2,
+    "exportedAt": "2026-12-30T03:15:30.123Z",
+    "appVersion": "0.1.0",
+    "temperatureNames": {
+        "high": "急ぎ"
+    },
+    "tasks": [
+        {
+            "id": "a1",
+            "title": "年末の買い出し",
+            "note": "- [ ] 餅",
+            "temperature": "high",
+            "status": "in_progress",
+            "dueDate": "2026-12-30",
+            "createdAt": "2026-12-20T01:00:00Z",
+            "updatedAt": "2026-12-23T12:34:56.789Z",
+            "sortOrder": 1
+        }
+    ]
+}

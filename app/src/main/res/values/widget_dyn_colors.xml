@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_dyn_background">@color/dyn_light_background</color>
+    <color name="widget_dyn_card">@color/dyn_light_card</color>
+    <color name="widget_dyn_text">@color/dyn_light_text</color>
+    <color name="widget_dyn_text_sub">@color/dyn_light_text_sub</color>
+    <color name="widget_dyn_accent">@color/dyn_light_accent</color>
+    <color name="widget_dyn_on_accent">@color/dyn_light_on_accent</color>
+</resources>

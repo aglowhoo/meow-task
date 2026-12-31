@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Meow Task</string>
+    <!-- ウィジェット -->
+    <string name="widget_all">すべて ▾</string>
+    <string name="widget_empty">タスクはありません</string>
+    <string name="widget_add">タスクを入力する₍^. .^₎∫</string>
+    <string name="widget_add_description">タスクを入力する</string>
+    <string name="widget_project_description">プロジェクト</string>
+    <string name="widget_complete">完了にする</string>
+</resources>
