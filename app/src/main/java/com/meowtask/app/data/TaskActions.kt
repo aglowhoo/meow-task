@@ -36,14 +36,19 @@ class TaskActions(context: Context) {
         put(mergeEdit(base, mine, current))
     }
 
-    /** 完了か「やめた」にする。繰り返しのタスクは、次の回を nextId で作る */
-    suspend fun close(id: String, kind: CloseKind, nextId: String = UUID.randomUUID().toString()) = locked {
+    /** 完了か「やめた」にする。繰り返しのタスクは、次の回を nextId で作る。repeatAgain が false なら作らない（繰り返しもやめる） */
+    suspend fun close(
+        id: String,
+        kind: CloseKind,
+        nextId: String = UUID.randomUUID().toString(),
+        repeatAgain: Boolean = true,
+    ) = locked {
         val task = dao.find(id) ?: return@locked
         if (task.closedAt != null) return@locked
         val now = Instant.now()
         val closed = task.copy(closedAt = now, closeKind = kind, updatedAt = now)
         put(closed)
-        if (!hasOpenInstance(closed)) {
+        if (repeatAgain && !hasOpenInstance(closed)) {
             closed.nextInstance(LocalDate.now(), nextId, dao.nextSortOrder(), now)?.let { put(it) }
         }
     }

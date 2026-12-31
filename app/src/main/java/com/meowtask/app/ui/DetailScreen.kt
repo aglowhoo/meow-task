@@ -117,6 +117,7 @@ private fun DetailScreen(vm: MainViewModel, opened: Task) {
     /** タイトルは必須なので、消して空にしている間は前の値を保存する */
     var savedTitle by remember(opened.id) { mutableStateOf(opened.title) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmStop by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     // カーソルは、はじめから項目の記号の後ろに置く（記号の手前に文字が入らないように）
     var memo by remember(opened.id) { mutableStateOf(snapCursor(TextEdit(opened.note, 0)).toValue()) }
@@ -207,7 +208,14 @@ private fun DetailScreen(vm: MainViewModel, opened: Task) {
                         Icon(MeowIcons.More, contentDescription = "メニュー", tint = c.text)
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(text = { Text("やめた") }, onClick = { menuOpen = false; moveTo(vm::cancel) })
+                        DropdownMenuItem(
+                            text = { Text("やめた") },
+                            onClick = {
+                                menuOpen = false
+                                // 繰り返しは、今回だけか、繰り返しもやめるかを選んでから
+                                if (draft.repeat.isOn) confirmStop = true else moveTo(vm::cancel)
+                            },
+                        )
                         DropdownMenuItem(text = { Text("削除") }, onClick = { menuOpen = false; confirmDelete = true })
                     }
                 }
@@ -322,6 +330,15 @@ private fun DetailScreen(vm: MainViewModel, opened: Task) {
                 )
             }
         }
+    }
+
+    if (confirmStop) {
+        StopRepeatDialog(
+            draft.title,
+            onOnce = { confirmStop = false; moveTo(vm::cancel) },
+            onAll = { confirmStop = false; moveTo(vm::stopRepeat) },
+            onDismiss = { confirmStop = false },
+        )
     }
 
     if (confirmDelete) {

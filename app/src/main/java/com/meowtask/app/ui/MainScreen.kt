@@ -1,5 +1,6 @@
 package com.meowtask.app.ui
 
+import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +37,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -48,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -60,12 +64,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -73,8 +82,10 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meowtask.app.data.DueGroup
@@ -83,21 +94,29 @@ import com.meowtask.app.data.Status
 import com.meowtask.app.data.Task
 import com.meowtask.app.data.Temperature
 import com.meowtask.app.data.ViewMode
+import com.meowtask.app.data.canDrop
 import com.meowtask.app.data.dateLabel
+import com.meowtask.app.data.dropDue
+import com.meowtask.app.data.dropGroups
 import com.meowtask.app.data.dueLabel
+import com.meowtask.app.data.groupKeyOf
 import com.meowtask.app.data.groupTasks
 import com.meowtask.app.data.inProject
 import com.meowtask.app.data.isNotStarted
 import com.meowtask.app.data.matches
+import com.meowtask.app.data.movedToDue
+import com.meowtask.app.data.movedToTemperature
 import com.meowtask.app.data.reminderLabel
 import com.meowtask.app.data.repeat
 import com.meowtask.app.data.repeatLabel
 import com.meowtask.app.data.timeLabel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 
 private val BACKUP_DATE = DateTimeFormatter.ofPattern("yyyyMMdd")
 private val BACKUP_TIME = DateTimeFormatter.ofPattern("HH:mm")
@@ -159,14 +178,114 @@ fun MeowApp(vm: MainViewModel) {
     val notStartedCount = remember(scoped, today) { scoped.count { it.isNotStarted(today) } }
     // 「すべて」と検索では、行にプロジェクト名を出す
     val projectNames = if (selected != null && query == null) emptyMap() else projects.associate { it.id to it.name }
+    // 長押しで持ち上げている行。切り替えたら、いちばん上から見せる
+    val list = key(selected?.id) { rememberLazyListState() }
+    val gap = with(LocalDensity.current) { 8.dp.toPx() }
+    val drag = remember(list, gap) { TaskDragState(list, gap) }
+    val lifted = drag.task
     val entries = buildList {
-        for (group in groupTasks(visible, vm.mode, today, vm::nameOf)) {
+        // ドラッグ中は落とし先になるので、タスクのない区切りも出す
+        val groups = if (lifted != null) {
+            dropGroups(visible, vm.mode, today, vm::nameOf)
+        } else {
+            groupTasks(visible, vm.mode, today, vm::nameOf)
+        }
+        for (group in groups) {
             // 検索中は、折りたたんだ見出しの中も見せる
             val open = query != null || group.key !in vm.collapsed
             add(Entry.Header(group.key, group.label, group.tasks.size, open))
             if (open) group.tasks.forEach { add(Entry.Item(it)) }
         }
         if (query == null && notStartedCount > 0) add(Entry.NotStarted(notStartedCount))
+    }
+
+    // 行の key から、区切りとタスクを引けるようにする
+    var headerGroup = ""
+    val groupOfKey = HashMap<Any, String>()
+    val rows = HashMap<Any, Task>()
+    entries.forEach { entry ->
+        when (entry) {
+            is Entry.Header -> {
+                headerGroup = entry.group
+                groupOfKey[entry.key] = headerGroup
+            }
+            is Entry.Item -> {
+                groupOfKey[entry.key] = headerGroup
+                rows[entry.key] = entry.task
+            }
+            is Entry.NotStarted -> {}
+        }
+    }
+    SideEffect {
+        drag.groupOf = groupOfKey
+        drag.rows = rows
+        // 持ち上げている間に通知などから完了や削除をされたら、取りやめる
+        if (drag.task?.let { it.id !in rows } == true) drag.clear()
+    }
+    // いちばん上を見ているときは、上に区切りが増えても（ドラッグ中や、移したあと）画面の外に隠れないようにする
+    val shownFirst = remember(list) { arrayOfNulls<Any>(1) }
+    SideEffect {
+        val first = entries.firstOrNull()?.key
+        if (shownFirst[0] != first) {
+            shownFirst[0] = first
+            if (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0) list.requestScrollToItem(0)
+        }
+    }
+    LaunchedEffect(vm.mode) { drag.clear() }
+    DragAutoScroll(drag)
+
+    val view = LocalView.current
+    val target = drag.target
+    LaunchedEffect(target) {
+        if (target != null) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+    // 指の下の区切り。落とせない区切りは光らせない
+    val hovered = (target as? DropTarget.Group)?.key?.takeIf {
+        lifted != null && (vm.mode == ViewMode.PRIORITY || canDrop(lifted, DueGroup.valueOf(it)))
+    }
+    // 繰り返しを「やめた」に落としたときと、「それ以降」に落としたときは、選んでもらってから
+    var stopping by remember { mutableStateOf<Task?>(null) }
+    var picking by remember { mutableStateOf<Task?>(null) }
+    fun moveDue(task: Task, due: LocalDate?) {
+        val message = if (due == null) "期限をなしにしました" else "期限を ${dateLabel(due, today)} にしました"
+        vm.move(task, task.movedToDue(due, Instant.now()), message)
+    }
+    fun moveToGroup(task: Task, group: String) {
+        if (group == groupKeyOf(task, vm.mode, today)) return
+        if (vm.mode == ViewMode.PRIORITY) {
+            val temperature = Temperature.valueOf(group)
+            vm.move(task, task.movedToTemperature(temperature, Instant.now()), "「${vm.nameOf(temperature)}」に移動しました")
+            return
+        }
+        val dueGroup = DueGroup.valueOf(group)
+        if (!canDrop(task, dueGroup)) return
+        if (dueGroup == DueGroup.LATER) picking = task else moveDue(task, dropDue(dueGroup, today))
+    }
+    fun stop(task: Task) {
+        if (task.repeat.isOn) stopping = task else vm.cancel(task)
+    }
+    // 読み上げの操作メニューからも、移動と「やめた」ができるようにする
+    fun moveActions(task: Task): List<CustomAccessibilityAction> {
+        val own = groupKeyOf(task, vm.mode, today)
+        val destinations = if (vm.mode == ViewMode.PRIORITY) {
+            Temperature.entries.map { it.name to vm.nameOf(it) }
+        } else {
+            DueGroup.entries.filter { canDrop(task, it) }.map { it.name to it.label }
+        }
+        return destinations.filter { it.first != own }.map { (group, label) ->
+            CustomAccessibilityAction("「$label」に移動") { moveToGroup(task, group); true }
+        } + CustomAccessibilityAction("やめた") { stop(task); true }
+    }
+    // 見出しの右に出す、落としたときの結果（期限順だけ）
+    fun headerNote(group: String): String? {
+        if (lifted == null || vm.mode != ViewMode.DUE || group == groupKeyOf(lifted, vm.mode, today)) return null
+        val dueGroup = DueGroup.valueOf(group)
+        return when {
+            !canDrop(lifted, dueGroup) -> "落とせません"
+            group != hovered -> null
+            dueGroup == DueGroup.LATER -> "→ 日付を選ぶ"
+            else -> dropDue(dueGroup, today)?.let { "→ ${dateLabel(it, today)}" } ?: "→ 期限なし"
+        }
     }
 
     // 期限順の行で「!」が縦にそろうように、期限の欄は、出ている中でいちばん長い日付の幅にする
@@ -197,10 +316,11 @@ fun MeowApp(vm: MainViewModel) {
     BackHandler(enabled = adding || shared != null) { closeAdd() }
 
     BackHandler(enabled = drawer.isOpen) { drawer.close() }
+    BackHandler(enabled = lifted != null) { drag.clear() }
 
     // メニューは左端から右へ引いたときだけ開く。上に別の画面があるときや入力中は開かない
     val swipeable by rememberUpdatedState(
-        query == null && !adding && shared == null &&
+        query == null && !adding && shared == null && drag.task == null &&
             !vm.showClosed && !vm.showSettings && vm.editingId == null,
     )
     val edge = rememberEdgeSwipeWidth()
@@ -239,20 +359,48 @@ fun MeowApp(vm: MainViewModel) {
                 }
                 ModeSwitch(vm.mode, vm::changeMode)
             }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            // 持ち上げた行が下の段より手前に出るように、zIndex を上げる
+            Box(
+                Modifier.weight(1f).fillMaxWidth().zIndex(1f)
+                    .onSizeChanged { drag.height = it.height }
+                    .then(
+                        if (query == null && !adding && shared == null) {
+                            Modifier.dragTasks(
+                                drag,
+                                onLift = {
+                                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                    vm.undo = null
+                                },
+                                onDrop = { task, to ->
+                                    when (to) {
+                                        is DropTarget.Group -> moveToGroup(task, to.key)
+                                        DropTarget.Cancel -> stop(task)
+                                    }
+                                },
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
                 if (loaded != null && loadedProjects != null && visible.isEmpty() && (query != null || notStartedCount == 0)) {
                     EmptyState(searching = query != null)
                 } else key(selected?.id) {
-                    // 切り替えたら、いちばん上から見せる
                     LazyColumn(
+                        state = list,
                         contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 72.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().dropHighlight(drag, hovered, c.accent),
                     ) {
                         items(entries, key = { it.key }) { entry ->
                             val modifier = Modifier.animateItem()
                             when (entry) {
-                                is Entry.Header -> GroupHeader(entry, onClick = { vm.toggleGroup(entry.group) }, modifier)
+                                is Entry.Header -> GroupHeader(
+                                    entry,
+                                    onClick = { vm.toggleGroup(entry.group) },
+                                    modifier,
+                                    note = headerNote(entry.group),
+                                )
                                 is Entry.Item -> TaskCard(
                                     task = entry.task,
                                     today = today,
@@ -263,7 +411,9 @@ fun MeowApp(vm: MainViewModel) {
                                     dueWidth = dueWidth,
                                     projectName = projectNames[entry.task.projectId],
                                     reminderAsText = vm.reminderAsText,
-                                    modifier = modifier,
+                                    modifier = modifier
+                                        .alpha(if (entry.task.id == lifted?.id) 0.35f else 1f)
+                                        .semantics { customActions = moveActions(entry.task) },
                                 )
                                 is Entry.NotStarted -> NotStartedToggle(
                                     count = entry.count,
@@ -274,6 +424,27 @@ fun MeowApp(vm: MainViewModel) {
                             }
                         }
                     }
+                }
+                // 持ち上げた行は、指に合わせて動かす。落とし先の見出しと日付が隠れないように、指より上に出す
+                lifted?.let { task ->
+                    TaskCard(
+                        task = task,
+                        today = today,
+                        onOpen = {},
+                        onComplete = {},
+                        showPriority = vm.mode == ViewMode.DUE,
+                        dueWidth = dueWidth,
+                        projectName = projectNames[task.projectId],
+                        reminderAsText = vm.reminderAsText,
+                        modifier = Modifier
+                            .offset { IntOffset(0, (drag.finger.y - drag.rowHeight - 12.dp.toPx()).roundToInt()) }
+                            .padding(horizontal = 24.dp)
+                            .graphicsLayer {
+                                rotationZ = -2f
+                                shadowElevation = 8.dp.toPx()
+                                shape = RoundedCornerShape(14.dp)
+                            },
+                    )
                 }
                 UndoPill(vm.undo, onUndo = vm::undoLast, onTimeout = { vm.undo = null }, Modifier.align(Alignment.BottomCenter))
             }
@@ -299,6 +470,8 @@ fun MeowApp(vm: MainViewModel) {
                             note = shared?.note ?: NEW_CHECKLIST,
                         )
                     }
+                } else if (lifted != null) {
+                    CancelDropBar(hovered = target == DropTarget.Cancel)
                 } else {
                     // メニューは左下に置く（左上だとアプリ名が隠れる）
                     Row(
@@ -333,6 +506,18 @@ fun MeowApp(vm: MainViewModel) {
             onTimeout = { vm.message = null },
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp),
         )
+    }
+
+    stopping?.let { task ->
+        StopRepeatDialog(
+            task.title,
+            onOnce = { stopping = null; vm.cancel(task) },
+            onAll = { stopping = null; vm.stopRepeat(task) },
+            onDismiss = { stopping = null },
+        )
+    }
+    picking?.let { task ->
+        LaterDateDialog(today, onPick = { picking = null; moveDue(task, it) }, onDismiss = { picking = null })
     }
 
     vm.pendingImport?.let { ImportDialog(it, today, onConfirm = vm::restore, onDismiss = { vm.pendingImport = null }) }
@@ -480,11 +665,12 @@ private fun ModeSwitch(mode: ViewMode, onChange: (ViewMode) -> Unit) {
 }
 
 @Composable
-private fun GroupHeader(header: Entry.Header, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun GroupHeader(header: Entry.Header, onClick: () -> Unit, modifier: Modifier = Modifier, note: String? = null) {
     val c = LocalMeowColors.current
+    val refused = note == "落とせません"
     val turn by animateFloatAsState(if (header.open) 90f else 0f, label = "chevron")
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick)
+        modifier.alpha(if (refused) 0.45f else 1f).fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable(onClick = onClick)
             .padding(start = 6.dp, top = 8.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -503,6 +689,10 @@ private fun GroupHeader(header: Entry.Header, onClick: () -> Unit, modifier: Mod
             tint = c.textSub,
             modifier = Modifier.padding(start = 2.dp).size(18.dp).rotate(turn),
         )
+        if (note != null) {
+            Spacer(Modifier.weight(1f))
+            Text(note, color = c.accent, fontSize = 13.sp, modifier = Modifier.padding(end = 8.dp))
+        }
     }
 }
 

@@ -50,7 +50,13 @@ private const val KEY_START_LAST = "start_with_last_project"
 private const val KEY_REMINDER_TEXT = "reminder_as_text"
 
 /** 取り消せる操作の直前の状態と、そのときに出す言葉。createdId はその操作で作った繰り返しの次の回 */
-data class Undo(val before: Task, val message: String, val createdId: String? = null)
+data class Undo(
+    val before: Task,
+    val message: String,
+    val createdId: String? = null,
+    /** ドラッグで移したあとの内容。あるときは、移した項目だけを戻す */
+    val moved: Task? = null,
+)
 
 /** 読み込む前の確認。ファイルは読んで確かめてある */
 data class PendingImport(val fileName: String, val backup: Backup, val currentCount: Int)
@@ -282,21 +288,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun cancel(task: Task) = close(task, CloseKind.CANCELLED, "やめました")
 
+    /** 繰り返しのタスクで「繰り返しもやめる」。次の回を作らない */
+    fun stopRepeat(task: Task) = close(task, CloseKind.CANCELLED, "やめました", repeatAgain = false)
+
+    /** 一覧のドラッグで区切りを移した。moved は移したあとの内容 */
+    fun move(task: Task, moved: Task, message: String) {
+        undo = Undo(task, message, moved = moved)
+        write { saveEdit(task, moved) }
+    }
+
     fun reopen(task: Task) {
         undo = Undo(task, "未完了に戻しました")
         write { reopen(task.id) }
     }
 
-    private fun close(task: Task, kind: CloseKind, message: String) {
+    private fun close(task: Task, kind: CloseKind, message: String, repeatAgain: Boolean = true) {
         val nextId = UUID.randomUUID().toString()
         undo = Undo(task, message, nextId)
-        write { close(task.id, kind, nextId) }
+        write { close(task.id, kind, nextId, repeatAgain) }
     }
 
     fun undoLast() {
         val last = undo ?: return
         undo = null
-        write { undo(last.before, last.createdId) }
+        val moved = last.moved
+        write { if (moved != null) saveEdit(moved, last.before) else undo(last.before, last.createdId) }
     }
 
     fun delete(id: String) {
