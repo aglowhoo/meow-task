@@ -1,16 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- テーマアイコン用。顔の部分はくり抜く。口とヒゲは線で抜けないので、輪郭の形で抜く -->
+<!-- テーマアイコン用。猫は目を抜く。猫と右下の丸の間は空ける -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.74" android:scaleY="0.74" android:pivotX="54" android:pivotY="53">
-        <path android:fillColor="#FFFFFF" android:pathData="M34,44L38,26L51,38Z M57,38L70,26L74,44Z" />
-        <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
-            android:pathData="M38,37H70A8,8 0 0 1 78,45V72A8,8 0 0 1 70,80H38A8,8 0 0 1 30,72V45A8,8 0 0 1 38,37Z
-            M44,55m-3.4,0a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0
-            M64,55m-3.4,0a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0
-            M49.3,61.2L50.7,59.8L54,63.1L57.3,59.8L58.7,61.2L54,65.9Z
-            M33.1,58.8L40.1,59.8L39.9,61.2L32.9,60.2Z M33.4,63.8L39.9,62.8L40.1,64.2L33.6,65.2Z
-            M74.9,58.8L67.9,59.8L68.1,61.2L75.1,60.2Z M74.6,63.8L68.1,62.8L67.9,64.2L74.4,65.2Z" />
+    <!-- 猫は右下の丸のまわりを抜く（clip-path は、逆回りの円が穴になる） -->
+    <group>
+        <clip-path android:pathData="M0,0H108V108H0Z M57,69a12,12 0 1,0 24,0a12,12 0 1,0 -24,0Z" />
+        <group android:translateX="-2" android:translateY="-3">
+            <group android:scaleX="0.74" android:scaleY="0.74" android:pivotX="54" android:pivotY="53">
+                <path android:fillColor="#FFFFFF" android:pathData="M34,44L38,26L51,38Z M57,38L70,26L74,44Z" />
+                <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+                    android:pathData="M38,37H70A8,8 0 0 1 78,45V72A8,8 0 0 1 70,80H38A8,8 0 0 1 30,72V45A8,8 0 0 1 38,37Z
+                    M44,55m-3.4,0a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0
+                    M64,55m-3.4,0a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0" />
+            </group>
+        </group>
     </group>
+    <!-- 丸は塗りつぶして、チェックの線の形を抜く -->
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd"
+        android:pathData="M59,69a10,10 0 1,0 20,0a10,10 0 1,0 -20,0Z
+            M65.394,68.706L67.5,70.812L72.606,65.706A0.84,0.84 0 0 1 73.794,66.894L68.094,72.594A0.84,0.84 0 0 1 66.906,72.594L64.206,69.894A0.84,0.84 0 0 1 65.394,68.706Z" />
 </vector>

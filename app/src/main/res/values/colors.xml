@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="window_background">#FFF6F3EF</color>
-    <!-- アイコン。生成りの地に、Meow Note と同じ猫（口だけ「v」） -->
+    <!-- アイコン。生成りの地に、Meow Note と同じ猫。右下に丸とチェックのマーク -->
     <color name="icon_background">#FFF6F3EF</color>
     <color name="icon_cat">#FFD9577A</color>
     <color name="icon_face">#FFFFFFFF</color>

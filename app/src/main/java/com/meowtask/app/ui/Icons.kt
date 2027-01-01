@@ -115,7 +115,7 @@ object MeowIcons {
         Temperature.SOMEDAY -> null
     }
 
-    /** アプリの猫（口は「v」）。アイコンと同じ形 */
+    /** 設定画面のいちばん下の猫。アプリのアイコン（ic_launcher_foreground.xml）の猫と同じ形で、右下のマークは付けない */
     fun cat(body: Color): ImageVector = ImageVector.Builder(
         name = "cat", defaultWidth = 34.dp, defaultHeight = 38.dp, viewportWidth = 56f, viewportHeight = 62f,
     ).addGroup(translationX = -26f, translationY = -22f)
@@ -132,11 +132,10 @@ object MeowIcons {
             fill = SolidColor(Color.White),
         )
         .addPath(
-            pathData = addPathNodes("M50,60.5L54,64.5L58,60.5"),
+            pathData = addPathNodes("M50,61q2,3.4 4,0q2,3.4 4,0"),
             stroke = SolidColor(Color.White),
             strokeLineWidth = 2f,
             strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round,
         )
         .addPath(
             // ヒゲは白の半透明（アイコンと同じ）

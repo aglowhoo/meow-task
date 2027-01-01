@@ -24,7 +24,7 @@ import com.meowtask.app.ui.MeowTheme
 import kotlinx.coroutines.delay
 
 /** 起動の動きの長さ。これより早く画面ができても、動きが終わるまで起動画面を出しておく */
-private const val SPLASH_ANIMATION_MS = 950L
+private const val SPLASH_ANIMATION_MS = 1100L
 private const val REDRAW_DELAY_MS = 300L
 private const val REDRAW_FRAMES = 60
 
