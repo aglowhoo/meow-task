@@ -154,6 +154,7 @@ class Reminders(context: Context) {
         notifications.createNotificationChannel(NotificationChannel(channel, name, importance))
         return Notification.Builder(app, channel)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(app.getColor(R.color.icon_cat))
             .setAutoCancel(true)
     }
 
